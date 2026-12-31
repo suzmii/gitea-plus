@@ -917,6 +917,7 @@
   }
 
   async function start() {
+    if (!isConversationPage()) return;
     listenForSettings();
     await loadSettings();
     applyFeatures();

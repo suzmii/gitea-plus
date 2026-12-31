@@ -78,7 +78,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 6px;
+  padding: 8px 6px;
   margin: 0 -6px;
   border-bottom: 1px solid var(--border);
   border-radius: 6px;
