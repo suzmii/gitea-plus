@@ -3,6 +3,6 @@
     "message": "Gitea Plus"
   },
   "extDesc": {
-    "message": "Adds review collapsing, newest-first timelines, rule-based comment hiding, and a settings panel to Gitea."
+    "message": "Render large PR diffs progressively, collapse older reviews, reverse timelines and hide comments by rule in Gitea."
   }
 }

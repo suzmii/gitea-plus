@@ -10,14 +10,15 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { access, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { testDiff } from './diff.test.mjs';
 
 const PR_URL = 'https://git.genarrative.world/git/test/demo/pulls/1';
 const ISSUE_URL = 'https://git.genarrative.world/git/test/demo/issues/2';
 const FIXTURE = fileURLToPath(new URL('./fixtures/pr-conversation.html', import.meta.url));
-const EXTENSION_DIR = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+const EXTENSION_DIR = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 async function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -39,7 +40,9 @@ async function findChrome() {
 
 // Chrome derives the ID of an unpacked extension from the SHA-256 of its path.
 function extensionIdForPath(path) {
-  const hash = createHash('sha256').update(path).digest('hex').slice(0, 32);
+  // Chromium hashes the native FilePath bytes (wide characters on Windows).
+  const encoding = process.platform === 'win32' ? 'utf16le' : 'utf8';
+  const hash = createHash('sha256').update(path, encoding).digest('hex').slice(0, 32);
   return [...hash].map((digit) => String.fromCharCode(97 + parseInt(digit, 16))).join('');
 }
 
@@ -144,6 +147,7 @@ try {
   await popup.waitForFunction(() => document.querySelector('#reverseTimeline')?.checked === true);
   assert.equal(await popup.locator('#collapseReviews').isChecked(), true);
   assert.equal(await popup.locator('#reverseTimeline').isChecked(), true);
+  assert.equal(await popup.locator('#progressiveDiff').isChecked(), true);
 
   await popup.locator('#reverseTimeline').uncheck();
   await page.waitForTimeout(400);
@@ -321,6 +325,7 @@ try {
     ['显示low']
   );
 
+  await testDiff(context, popup, PR_URL);
   await popup.close();
   console.log('ok - unpacked extension, reverse timeline, and popup settings work');
 } finally {

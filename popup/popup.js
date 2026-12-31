@@ -7,6 +7,7 @@ const DEFAULT_RULE = Object.freeze({
   pattern: DEFAULT_RULE_PATTERN,
 });
 const DEFAULTS = Object.freeze({
+  progressiveDiff: true,
   collapseReviews: true,
   reverseTimeline: true,
   patternCollapse: true,
@@ -22,6 +23,8 @@ const isZh = uiLanguage.startsWith('zh');
 const TEXT = isZh
   ? {
       subtitle: 'Gitea 页面增强',
+      diffTitle: '分批显示大段代码差异',
+      diffDesc: 'PR 差异逐帧显示，达到 3,000 行时随滚动继续。',
       collapseTitle: '折叠较早评审',
       collapseDesc: '只展开最新一轮，其余正文和行内意见默认折叠。',
       reverseTitle: '时间线倒序',
@@ -44,6 +47,8 @@ const TEXT = isZh
     }
   : {
       subtitle: 'Gitea page enhancements',
+      diffTitle: 'Show large diffs gradually',
+      diffDesc: 'Reveal PR diffs in batches. At 3,000 rows, continue as you scroll.',
       collapseTitle: 'Collapse older reviews',
       collapseDesc: 'Keep only the newest review expanded; older bodies and inline comments stay folded.',
       reverseTitle: 'Newest comments first',
@@ -66,6 +71,7 @@ const TEXT = isZh
     };
 
 const inputs = {
+  progressiveDiff: document.getElementById('progressiveDiff'),
   collapseReviews: document.getElementById('collapseReviews'),
   reverseTimeline: document.getElementById('reverseTimeline'),
   patternCollapse: document.getElementById('patternCollapse'),
