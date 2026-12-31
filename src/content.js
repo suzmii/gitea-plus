@@ -138,6 +138,20 @@
     return sequence.get(node) ?? 0;
   }
 
+  // Gitea's commits_list_small gives each row an <event-id>-<index> ID.
+  // Its optional multiline body names the same ID, so a stable sort keeps
+  // the body directly below its row in either direction.
+  function orderPushCommits(list) {
+    const children = [...list.children];
+    const direction = settings.reverseTimeline ? -1 : 1;
+    const index = (node) => {
+      const id = node.dataset.singularCommitBodyFor || node.id;
+      return Number(id.slice(id.lastIndexOf('-') + 1));
+    };
+    const desired = [...children].sort((a, b) => direction * (index(a) - index(b)));
+    if (desired.some((node, i) => node !== children[i])) list.append(...desired);
+  }
+
   function applyTimelineOrder() {
     if (!isConversationPage()) return;
 
@@ -153,9 +167,24 @@
     const tail = children.filter((node) => node !== description && !itemSet.has(node));
 
     items.sort((a, b) => sequenceOf(a) - sequenceOf(b));
-    if (settings.reverseTimeline) items.reverse();
+    // A push header and its commit list are sibling timeline items. Group
+    // them in chronological order before reversing the events as a whole.
+    const events = [];
+    for (const item of items) {
+      if (item.classList.contains('commits-list')) {
+        orderPushCommits(item);
+        const previous = events.at(-1);
+        const header = previous?.[0];
+        if (header?.classList.contains('event') && item.firstElementChild?.id.startsWith(`${header.id}-`)) {
+          previous.push(item);
+          continue;
+        }
+      }
+      events.push([item]);
+    }
+    if (settings.reverseTimeline) events.reverse();
 
-    const desired = [...(description ? [description] : []), ...items, ...tail];
+    const desired = [...(description ? [description] : []), ...events.flat(), ...tail];
     if (
       desired.length === children.length &&
       desired.every((node, index) => node === children[index])
@@ -899,6 +928,10 @@
   function startObserver() {
     const observer = new MutationObserver((records) => {
       for (const record of records) {
+        if (record.target.classList?.contains('commits-list')) {
+          scheduleApply();
+          return;
+        }
         for (const node of record.addedNodes) {
           if (nodeNeedsRescan(node)) {
             scheduleApply();

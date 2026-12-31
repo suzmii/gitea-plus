@@ -478,6 +478,43 @@ function assertInitialState(states) {
   console.log('ok - settings changes reorder and restore the timeline live');
 }
 
+// Gitea renders push events and their lists as siblings. Multiline commits
+// have a second sibling for the body, controlled by the original row button.
+{
+  const { page, context } = await openPage('', 'zh-CN', { reverseTimeline: true });
+  await page.locator('.ui.timeline').evaluate((timeline) => {
+    timeline.insertAdjacentHTML('beforeend', `
+      <div class="timeline-item event" id="issuecomment-11">Pushed 3 commits</div>
+      <div class="timeline-item commits-list">
+        <div class="flex-text-block" id="issuecomment-11-0">first</div>
+        <pre class="commit-body tw-hidden" data-singular-commit-body-for="issuecomment-11-0">first body</pre>
+        <div class="flex-text-block" id="issuecomment-11-1">second</div>
+        <div class="flex-text-block" id="issuecomment-11-2">third <button>...</button></div>
+        <pre class="commit-body" data-singular-commit-body-for="issuecomment-11-2">third body</pre>
+      </div>
+      <div class="timeline-item event" id="issuecomment-12">Pushed 1 commit</div>
+      <div class="timeline-item commits-list">
+        <div class="flex-text-block" id="issuecomment-12-0">fourth</div>
+      </div>`);
+  });
+  const rows = () => page.locator('.commits-list > *').allTextContents();
+  const reversed = ['fourth', 'third ...', 'third body', 'second', 'first', 'first body'];
+  await page.waitForFunction(() => document.querySelector('.commits-list').firstElementChild.id === 'issuecomment-12-0');
+  assert.deepEqual(await rows(), reversed);
+  assert.deepEqual((await timelineOrder(page)).slice(0, 6), [
+    'issue-1', 'issuecomment-12', 'timeline-item commits-list',
+    'issuecomment-11', 'timeline-item commits-list', 'merge-box',
+  ]);
+  await page.evaluate(() => window.__gpApplySettings({ reverseTimeline: false }));
+  assert.deepEqual(await rows(), ['first', 'first body', 'second', 'third ...', 'third body', 'fourth']);
+  await page.evaluate(() => window.__gpApplySettings({ reverseTimeline: true }));
+  await page.evaluate(() => window.__gpApplySettings({ collapseReviews: false }));
+  assert.deepEqual(await rows(), reversed);
+  assert.equal(await page.locator('#issuecomment-11-2 + .commit-body').isVisible(), true);
+  await context.close();
+  console.log('ok - push headers, commits and multiline bodies stay together in both orders');
+}
+
 // 17. Reverse and review collapsing work together: newest review is on top.
 {
   const { page, context } = await openPage('', 'zh-CN', {
