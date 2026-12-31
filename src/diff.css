@@ -1,0 +1,31 @@
+/* Installed at document_start. Keep the original rows, IDs and review handlers. */
+html.gp-diff-start #diff-file-boxes .code-diff > table.chroma[data-path],
+table[data-gp-diff="waiting"],
+table[data-gp-diff="running"] > tbody > tr:not([data-gp-shown]) {
+  display: none !important;
+}
+
+.gp-diff-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-inline: 0.5rem;
+  color: var(--color-text-light-2, inherit);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-diff-progress progress {
+  width: 6rem;
+  accent-color: var(--color-primary, auto);
+}
+
+@media (max-width: 1100px) {
+  .gp-diff-progress progress {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
